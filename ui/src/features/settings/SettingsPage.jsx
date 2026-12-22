@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Mail, LogOut } from "lucide-react";
+import { Mail, LogOut, RefreshCw, Link2 } from "lucide-react";
+import { apiUrl } from "../../shared/config/env.js";
 
 const emptyProfile = {
   fullName: "",
@@ -10,9 +11,19 @@ const emptyProfile = {
   experienceLevel: "Senior",
 };
 
-export default function SettingsPage({ user, saveProfile, notify, signOut }) {
+export default function SettingsPage({ user, token, saveProfile, notify, signOut, onGmailSynced }) {
   const [profile, setProfile] = useState(emptyProfile);
   const [saving, setSaving] = useState(false);
+  const [gmailConnected, setGmailConnected] = useState(false);
+  const [gmailBusy, setGmailBusy] = useState(false);
+
+  useEffect(() => {
+    if (!token) return;
+    fetch(apiUrl("/api/gmail/status"), { headers: { Authorization: `Bearer ${token}` } })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => { if (data) setGmailConnected(data.connected); })
+      .catch(() => {});
+  }, [token]);
 
   useEffect(() => {
     setProfile({
@@ -36,6 +47,59 @@ export default function SettingsPage({ user, saveProfile, notify, signOut }) {
       if (saved) notify("Profile and preferences saved");
     } finally {
       setSaving(false);
+    }
+  };
+
+  const connectGmail = async () => {
+    setGmailBusy(true);
+    try {
+      const response = await fetch(apiUrl("/api/gmail/connect"), {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || "Could not start Gmail connection");
+      window.location.assign(data.authorizationUrl);
+    } catch (error) {
+      notify(error.message || "Could not connect Gmail");
+      setGmailBusy(false);
+    }
+  };
+
+  const syncGmail = async () => {
+    setGmailBusy(true);
+    try {
+      const response = await fetch(apiUrl("/api/gmail/sync"), {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || "Gmail sync failed");
+      await onGmailSynced?.();
+      const parts = [];
+      if (data.updatedApplications) parts.push(`${data.updatedApplications} application${data.updatedApplications === 1 ? "" : "s"} updated`);
+      if (data.discoveredLeads) parts.push(`${data.discoveredLeads} job lead${data.discoveredLeads === 1 ? "" : "s"} found`);
+      notify(parts.length ? `Gmail sync: ${parts.join(" · ")}` : "Gmail sync found no new job leads or status updates");
+    } catch (error) {
+      notify(error.message || "Gmail sync failed");
+    } finally {
+      setGmailBusy(false);
+    }
+  };
+
+  const disconnectGmail = async () => {
+    setGmailBusy(true);
+    try {
+      const response = await fetch(apiUrl("/api/gmail/connection"), {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error("Could not disconnect Gmail");
+      setGmailConnected(false);
+      notify("Gmail disconnected");
+    } catch (error) {
+      notify(error.message || "Could not disconnect Gmail");
+    } finally {
+      setGmailBusy(false);
     }
   };
 
@@ -97,6 +161,22 @@ export default function SettingsPage({ user, saveProfile, notify, signOut }) {
           {saving ? "Saving…" : "Save profile and preferences"}
         </button>
       </form>
+      <div className="panel email-panel gmail-panel">
+        <div className="timeline-icon purple"><Mail size={14} /></div>
+        <div className="gmail-copy">
+          <h3>Gmail application updates</h3>
+          <p>Check application emails and sync detected Applied, Interview, Offer, or Rejected statuses to tracked jobs. Access is read-only.</p>
+          <small>{gmailConnected ? "Gmail is connected" : "Gmail is not connected"}</small>
+        </div>
+        {gmailConnected ? (
+          <div className="gmail-actions">
+            <button className="primary" disabled={gmailBusy} onClick={syncGmail}><RefreshCw size={14} /> {gmailBusy ? "Working…" : "Sync email"}</button>
+            <button className="secondary" disabled={gmailBusy} onClick={disconnectGmail}>Disconnect</button>
+          </div>
+        ) : (
+          <button className="secondary" disabled={gmailBusy} onClick={connectGmail}><Link2 size={14} /> {gmailBusy ? "Connecting…" : "Connect Gmail"}</button>
+        )}
+      </div>
       <div className="panel email-panel">
         <div className="timeline-icon purple"><Mail size={14} /></div>
         <div>

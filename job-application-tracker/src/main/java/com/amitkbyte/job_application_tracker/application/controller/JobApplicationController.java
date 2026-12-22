@@ -22,10 +22,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @RestController
 @RequestMapping("/api/applications")
 public class JobApplicationController {
+    private static final Logger log = LoggerFactory.getLogger(JobApplicationController.class);
     private final AppUserRepository users;
     private final JobApplicationRepository applications;
     private final ApplicationActivityRepository activity;
@@ -40,8 +43,10 @@ public class JobApplicationController {
     @GetMapping
     public List<ApplicationResponse> list(Authentication authentication) {
         Long userId = currentUserId(authentication);
-        return applications.findAllByUserIdOrderByCreatedAtDesc(userId).stream()
+        List<ApplicationResponse> result = applications.findAllByUserIdOrderByCreatedAtDesc(userId).stream()
             .map(ApplicationResponse::from).toList();
+        log.info("application.list.completed userId={} resultCount={}", userId, result.size());
+        return result;
     }
 
     @GetMapping("/activity")
@@ -59,6 +64,7 @@ public class JobApplicationController {
             request.matchScore() == null ? 80 : request.matchScore(), blankToNull(request.notes()));
         JobApplication saved = applications.save(application);
         record(saved, "ADDED");
+        log.info("application.create.completed userId={} applicationId={} status={}", saved.getUserId(), saved.getId(), saved.getStatus());
         return ApplicationResponse.from(saved);
     }
 
@@ -71,6 +77,7 @@ public class JobApplicationController {
         application.updateStatus(status);
         JobApplication saved = applications.save(application);
         record(saved, "UPDATED", "Status changed to " + status);
+        log.info("application.status_update.completed userId={} applicationId={} newStatus={}", saved.getUserId(), saved.getId(), status);
         return ApplicationResponse.from(saved);
     }
 
@@ -100,6 +107,7 @@ public class JobApplicationController {
             request.matchScore() == null ? 80 : request.matchScore(), blankToNull(request.notes()));
         JobApplication saved = applications.save(application);
         if (!changed.isEmpty()) record(saved, "UPDATED", "Updated " + String.join(", ", changed));
+        log.info("application.update.completed userId={} applicationId={} changedFields={}", saved.getUserId(), saved.getId(), changed);
         return ApplicationResponse.from(saved);
     }
 
@@ -109,6 +117,7 @@ public class JobApplicationController {
         JobApplication application = findOwned(id, authentication);
         record(application, "DELETED", "Application deleted");
         applications.delete(application);
+        log.info("application.delete.completed userId={} applicationId={}", application.getUserId(), application.getId());
     }
 
     private JobApplication findOwned(Long id, Authentication authentication) {

@@ -34,6 +34,7 @@ export default function App() {
       sessionStorage.getItem("clean-feed-access-token"),
     ),
     [jobs, setJobs] = useState([]),
+    [emailLeads, setEmailLeads] = useState([]),
     [recentActivity, setRecentActivity] = useState([]),
     [resumeVersions, setResumeVersions] = useState([]),
     [filter, setFilter] = useState("All applications"),
@@ -50,6 +51,7 @@ export default function App() {
   useEffect(() => {
     if (!token) {
       setJobs([]);
+      setEmailLeads([]);
       setRecentActivity([]);
       return;
     }
@@ -59,9 +61,10 @@ export default function App() {
       fetch(apiUrl("/api/auth/me"), { headers }),
       fetch(apiUrl("/api/applications"), { headers }),
       fetch(apiUrl("/api/applications/activity"), { headers }),
+      fetch(apiUrl("/api/gmail/discovered"), { headers }),
     ])
-      .then(async ([meResponse, appsResponse, activityResponse]) => {
-        if (meResponse.status === 401 || appsResponse.status === 401 || activityResponse.status === 401) {
+      .then(async ([meResponse, appsResponse, activityResponse, leadsResponse]) => {
+        if (meResponse.status === 401 || appsResponse.status === 401 || activityResponse.status === 401 || leadsResponse.status === 401) {
           sessionStorage.removeItem("clean-feed-access-token");
           if (active) {
             setToken(null);
@@ -70,18 +73,25 @@ export default function App() {
           }
           return;
         }
-        if (!meResponse.ok || !appsResponse.ok || !activityResponse.ok)
+        if (!meResponse.ok || !appsResponse.ok || !activityResponse.ok || !leadsResponse.ok)
           throw new Error("Unable to load account data");
-        const [me, apps, activity] = await Promise.all([
+        const [me, apps, activity, leads] = await Promise.all([
           meResponse.json(),
           appsResponse.json(),
           activityResponse.json(),
+          leadsResponse.json(),
         ]);
         if (active) {
           setUser(me.user);
           setJobs(apps.map(toUiApplication));
           setRecentActivity(activity);
-          setPage("Overview");
+          setEmailLeads(leads);
+          const gmailResult = new URLSearchParams(window.location.search).get("gmail");
+          setPage(gmailResult ? "Settings" : "Overview");
+          if (gmailResult) {
+            notify(gmailResult === "connected" ? "Gmail connected" : "Gmail connection was not completed");
+            window.history.replaceState({}, "", window.location.pathname);
+          }
         }
       })
       .catch(() => {});
@@ -162,6 +172,24 @@ export default function App() {
       if (response.ok) setRecentActivity(await response.json());
     } catch {}
   };
+  const refreshApplicationsAndActivity = async () => {
+    if (!token) return;
+    const headers = { Authorization: `Bearer ${token}` };
+    try {
+      const [applicationsResponse, activityResponse, leadsResponse] = await Promise.all([
+        fetch(apiUrl("/api/applications"), { headers }),
+        fetch(apiUrl("/api/applications/activity"), { headers }),
+        fetch(apiUrl("/api/gmail/discovered"), { headers }),
+      ]);
+      if (!applicationsResponse.ok || !activityResponse.ok || !leadsResponse.ok) return;
+      const [applicationsData, activityData, leadsData] = await Promise.all([
+        applicationsResponse.json(), activityResponse.json(), leadsResponse.json(),
+      ]);
+      setJobs(applicationsData.map(toUiApplication));
+      setRecentActivity(activityData);
+      setEmailLeads(leadsData);
+    } catch {}
+  };
   const filtered = useMemo(
     () =>
       jobs.filter(
@@ -200,7 +228,7 @@ export default function App() {
       if (!response.ok)
         throw new Error(data.message || "Could not save this application");
       setJobs((current) => [toUiApplication(data), ...current]);
-      await refreshActivity();
+      await refreshApplicationsAndActivity();
       setModal("");
       notify(`${data.company} added to your tracker`);
     } catch (error) {
@@ -467,7 +495,7 @@ export default function App() {
             openApplication={openApplication}
           />
         ) : page === "Discover jobs" ? (
-          <Discover onAdd={addSuggestion} setModal={setModal} />
+          <Discover emailLeads={emailLeads} onAdd={addSuggestion} setModal={setModal} />
         ) : page === "Applications" ? (
           <Applications
             jobs={jobs}
@@ -495,6 +523,8 @@ export default function App() {
         ) : (
           <SettingsPage
             user={user}
+            token={token}
+            onGmailSynced={refreshApplicationsAndActivity}
             saveProfile={saveProfile}
             notify={notify}
             signOut={signOut}

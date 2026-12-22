@@ -34,9 +34,12 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 public class AtsMatchService {
+    private static final Logger log = LoggerFactory.getLogger(AtsMatchService.class);
     private static final int MAX_SOURCE_BYTES = 1_500_000;
     private static final int MAX_RESUME_CHARS = 150_000;
     private static final Set<String> STOP_WORDS = Set.copyOf(java.util.Arrays.asList(("about above across after all also an and any are as at be because been before being below between both but by can could did do does doing down during each either else enough especially etc even ever every few for from further get got had has have having he her here hers herself him himself his how however i if in into is it its itself just like may me might more most must my myself neither no nor not of off on once one only or other our ours ourselves out over own per same she should since so some such than that the their theirs them themselves then there these they this those through to too under until up use used using very was we were what when where whether which while who whom why will with would you your yours yourself yourselves ability able according across action actual added additional advanced affect analysis analyze apply approach area around based better build business capability career client coach code collaboration common communicate community company complex computer concept contribute core create created critical current customer data day decision deep degree deliver design development different diverse document effective effort enable end environment excellent experience expertise face field final first fix follow formal free full future goal grow guide hand hard help high however idea impact important improve include including individual industry innovate insight integration interview issue job knowledge lead learn level life long look manage management member mission model modern multiple need new next now number objective offer office operation opportunity organization partner passion performance person plan position practice present previous process project provide quality quickly quickly rather real reason recent record reduce related relevant requirement resume result role safe say scope search see service set show skill solution solve somebody state strategy strong structure success support system take task team technical technology thing time tool track training translate travel true turn understand use user value various want way work working world year").split(" ")));
@@ -61,21 +64,27 @@ public class AtsMatchService {
     @Transactional
     public ReportResponse match(MatchRequest request, Authentication authentication) {
         AppUser user = currentUser(authentication);
+        log.info("ats.match.started userId={} resumeVersionId={} descriptionCharacters={} jobUrlProvided={}",
+            user.getId(), request.resumeVersionId(), request.jobDescription() == null ? 0 : request.jobDescription().length(),
+            request.jobUrl() != null && !request.jobUrl().isBlank());
         ResumeVersion resume = resumes.findByIdAndUserId(request.resumeVersionId(), user.getId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Resume version not found"));
         String description = request.jobDescription() == null ? "" : request.jobDescription().trim();
         if (description.isBlank() && request.jobUrl() != null && !request.jobUrl().isBlank()) description = fetchDescription(request.jobUrl().trim());
+        log.info("ats.match.input_ready userId={} resumeVersionId={} descriptionCharacters={}", user.getId(), resume.getId(), description.length());
         if (description.length() < 80) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Provide a fuller job description or a URL with readable job details (at least 80 characters). You can paste the description when the page blocks automated access.");
         String resumeText;
         try { resumeText = extractor.extract(resume); }
         catch (IOException e) { throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Could not read this resume. Upload a text-based PDF or DOCX and try again.", e); }
         if (resumeText == null || resumeText.isBlank()) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "This resume has no extractable text. Scanned image-only PDFs are not supported yet.");
         if (resumeText.length() > MAX_RESUME_CHARS) resumeText = resumeText.substring(0, MAX_RESUME_CHARS);
+        log.info("ats.match.resume_extracted userId={} resumeVersionId={} resumeCharacters={}", user.getId(), resume.getId(), resumeText.length());
         MatchResult result = calculate(resumeText, description);
         String title = request.jobTitle() == null || request.jobTitle().isBlank() ? inferTitle(description) : request.jobTitle().trim();
         AtsReport report = reports.save(new AtsReport(user.getId(), resume.getId(), resume.getOriginalName(), title,
             blankToNull(request.jobUrl()), result.score(), result.coverage(), lines(result.matched()), lines(result.missing()),
             lines(result.strengths()), lines(result.recommendations()), result.summary()));
+        log.info("ats.match.completed userId={} reportId={} score={} keywordCoverage={}", user.getId(), report.getId(), result.score(), result.coverage());
         return ReportResponse.from(report);
     }
 
@@ -83,6 +92,7 @@ public class AtsMatchService {
         URI uri;
         try { uri = URI.create(rawUrl); } catch (IllegalArgumentException e) { throw badUrl(); }
         String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+        log.info("ats.job_page_fetch.started host={} scheme={}", uri.getHost(), scheme);
         int port = uri.getPort();
         if ((!scheme.equals("http") && !scheme.equals("https")) || uri.getHost() == null || uri.getUserInfo() != null ||
                 (port != -1 && port != 80 && port != 443) || uri.getHost().equalsIgnoreCase("localhost") || uri.getHost().endsWith(".local") || uri.getHost().endsWith(".internal")) throw badUrl();
@@ -105,7 +115,9 @@ public class AtsMatchService {
                 byte[] bytes = body.readNBytes(MAX_SOURCE_BYTES + 1);
                 if (bytes.length > MAX_SOURCE_BYTES) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The job page is too large to analyze. Paste the job description instead.");
                 String html = new String(bytes, StandardCharsets.UTF_8);
-                return type.contains("text/plain") ? html : cleanHtml(html);
+                String extracted = type.contains("text/plain") ? html : cleanHtml(html);
+                log.info("ats.job_page_fetch.completed host={} responseBytes={} extractedCharacters={}", uri.getHost(), bytes.length, extracted.length());
+                return extracted;
             }
         } catch (ResponseStatusException e) { throw e; }
         catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Fetching the job page was interrupted.", e); }

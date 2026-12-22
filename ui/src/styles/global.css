@@ -1576,6 +1576,51 @@ td {
   font-size: 10px;
   margin: 5px 0 17px;
 }
+.gmail-panel {
+  margin-top: 14px;
+}
+.gmail-copy {
+  flex: 1;
+  min-width: 0;
+}
+.gmail-copy small {
+  display: block;
+  margin-top: 5px;
+  color: #77798d;
+  font-size: 9px;
+}
+.gmail-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.gmail-actions button,
+.gmail-panel > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.email-leads-section {
+  margin-bottom: 18px;
+}
+.email-lead-meta {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 12px;
+}
+.email-lead-subject {
+  color: #77798d;
+  font-size: 10px;
+  line-height: 1.45;
+  margin: 10px 0;
+}
+.email-lead-link {
+  display: inline-block;
+  color: #7163cd;
+  font-size: 10px;
+  margin: 4px 0 10px;
+}
 .settings-panel label,
 .modal-label {
   display: grid;

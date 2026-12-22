@@ -40,8 +40,8 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers("/api/auth/signup", "/api/auth/login").permitAll()
-                .requestMatchers("/api/auth/**", "/api/applications/**", "/api/resumes/**", "/api/ats/**").authenticated()
+                .requestMatchers("/api/auth/signup", "/api/auth/login", "/api/gmail/callback").permitAll()
+                .requestMatchers("/api/auth/**", "/api/applications/**", "/api/resumes/**", "/api/ats/**", "/api/gmail/**").authenticated()
                 .anyRequest().permitAll())
             .formLogin(form -> form.disable())
             .httpBasic(basic -> basic.disable())

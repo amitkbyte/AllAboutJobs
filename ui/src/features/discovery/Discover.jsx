@@ -6,9 +6,11 @@ import {
   MapPin,
   MoreHorizontal,
   SlidersHorizontal,
+  Mail,
 } from "lucide-react";
+import { suggestions } from "../../shared/data/constants.js";
 
-export default function Discover({ onAdd, setModal }) {
+export default function Discover({ emailLeads = [], onAdd, setModal }) {
   return (
     <div className="content">
       <div className="welcome-row">
@@ -18,7 +20,7 @@ export default function Discover({ onAdd, setModal }) {
           </div>
           <h1>Your next great fit.</h1>
           <p className="subhead">
-            12 roles match your experience and what matters to you.
+            {suggestions.length + emailLeads.length} roles and leads are ready to explore.
           </p>
         </div>
         <button className="primary" onClick={() => setModal("upload")}>
@@ -48,15 +50,52 @@ export default function Discover({ onAdd, setModal }) {
       </div>
       <div className="discover-toolbar">
         <div>
-          <h2>
-            Strong matches <span className="count">12</span>
-          </h2>
+          <h2>Discover opportunities <span className="count">{suggestions.length + emailLeads.length}</span></h2>
           <p>Sorted by how well they fit you</p>
         </div>
         <button className="secondary">
           <SlidersHorizontal size={15} /> Filters
         </button>
       </div>
+      {emailLeads.length > 0 && (
+        <section className="email-leads-section">
+          <div className="discover-toolbar">
+            <div>
+              <h2>From your email <span className="count">{emailLeads.length}</span></h2>
+              <p>Recruiter messages and job opportunities found in Gmail.</p>
+            </div>
+          </div>
+          <div className="jobs-grid">
+            {emailLeads.map((lead) => (
+              <article className="job-card email-lead-card" key={`email-${lead.id}`}>
+                <div className="job-top">
+                  <span className="company-logo large">{lead.company?.slice(0, 1)?.toUpperCase() || "E"}</span>
+                  <span className="job-tag"><Mail size={12} /> {lead.source || "Email"}</span>
+                </div>
+                <h3>{lead.role}</h3>
+                <b className="job-company">{lead.company}</b>
+                <div className="job-meta email-lead-meta">
+                  <span>{lead.senderName ? `From ${lead.senderName}` : "Recruiter or job email"}</span>
+                  <span>{new Date(lead.receivedAt).toLocaleDateString()}</span>
+                </div>
+                <p className="email-lead-subject">{lead.subject}</p>
+                <a className="email-lead-link" href={lead.sourceUrl} target="_blank" rel="noreferrer">View source email</a>
+                <button className="primary full" onClick={() => onAdd({
+                  company: lead.company,
+                  role: lead.role,
+                  jobType: "Full-time",
+                  location: "Not specified",
+                  match: 0,
+                  matchScore: 0,
+                  sourceUrl: lead.sourceUrl || null,
+                })}>
+                  <Plus size={16} /> Save to tracker
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
       <div className="jobs-grid">
         {suggestions.map((s) => (
           <div className="job-card" key={s.company}>

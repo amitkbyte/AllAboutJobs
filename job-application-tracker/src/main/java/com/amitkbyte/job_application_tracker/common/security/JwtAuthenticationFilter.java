@@ -18,9 +18,12 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+    private static final Logger log = LoggerFactory.getLogger(JwtAuthenticationFilter.class);
     private final JwtService jwtService;
     private final UserDetailsService userDetailsService;
     private final TokenRevocationService revocationService;
@@ -43,6 +46,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             JwtService.TokenClaims claims = jwtService.parse(authorization.substring(7));
             if (revocationService.isRevoked(claims.id())) {
+                log.warn("security.jwt_rejected reason=revoked path={}", request.getRequestURI());
                 writeUnauthorized(response);
                 return;
             }
@@ -55,6 +59,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
             chain.doFilter(request, response);
         } catch (JwtException | IllegalArgumentException | UsernameNotFoundException exception) {
+            log.warn("security.jwt_rejected reason=invalid errorType={} path={}", exception.getClass().getSimpleName(), request.getRequestURI());
             SecurityContextHolder.clearContext();
             writeUnauthorized(response);
         }

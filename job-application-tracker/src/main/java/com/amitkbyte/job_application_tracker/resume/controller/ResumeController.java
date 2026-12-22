@@ -34,10 +34,13 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import org.w3c.dom.NodeList;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @RestController
 @RequestMapping("/api/resumes")
 public class ResumeController {
+    private static final Logger log = LoggerFactory.getLogger(ResumeController.class);
     private static final long MAX_BYTES = 10L * 1024 * 1024;
     private final AppUserRepository users;
     private final ResumeVersionRepository resumes;
@@ -51,12 +54,15 @@ public class ResumeController {
     @GetMapping
     public List<ResumeResponse> history(Authentication authentication) {
         Long userId = currentUserId(authentication);
-        return resumes.findAllByUserIdOrderByUploadedAtDesc(userId).stream().map(ResumeResponse::from).toList();
+        List<ResumeResponse> result = resumes.findAllByUserIdOrderByUploadedAtDesc(userId).stream().map(ResumeResponse::from).toList();
+        log.info("resume.history.completed userId={} versionCount={}", userId, result.size());
+        return result;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @org.springframework.web.bind.annotation.ResponseStatus(HttpStatus.CREATED)
     public ResumeResponse upload(@RequestParam("file") MultipartFile file, Authentication authentication) {
+        log.info("resume.upload.started filePresent={} sizeBytes={} suppliedContentType={}", !file.isEmpty(), file.getSize(), file.getContentType());
         if (file.isEmpty() || file.getSize() > MAX_BYTES) throw badRequest("Resume must be a non-empty file no larger than 10 MB");
         String name = Paths.get(file.getOriginalFilename() == null ? "resume" : file.getOriginalFilename()).getFileName().toString();
         String lower = name.toLowerCase(Locale.ROOT);
@@ -75,8 +81,10 @@ public class ResumeController {
             Path destination = userDirectory.resolve(storedName);
             Files.write(destination, bytes);
             String contentType = pdf ? MediaType.APPLICATION_PDF_VALUE : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-            return ResumeResponse.from(resumes.save(new ResumeVersion(userId, name, contentType,
-                userId + "/" + storedName, bytes.length)));
+            ResumeVersion saved = resumes.save(new ResumeVersion(userId, name, contentType,
+                userId + "/" + storedName, bytes.length));
+            log.info("resume.upload.completed userId={} resumeVersionId={} format={} sizeBytes={}", userId, saved.getId(), pdf ? "PDF" : "DOCX", bytes.length);
+            return ResumeResponse.from(saved);
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not store resume", e);
         }
@@ -92,6 +100,7 @@ public class ResumeController {
             headers.setContentType(MediaType.parseMediaType(resume.getContentType()));
             headers.setContentDisposition(ContentDisposition.inline().filename(resume.getOriginalName()).build());
             headers.setContentLength(bytes.length);
+            log.info("resume.file_served userId={} resumeVersionId={} sizeBytes={}", resume.getUserId(), id, bytes.length);
             return ResponseEntity.ok().headers(headers).body(new ByteArrayResource(bytes));
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Resume file not found");
@@ -101,6 +110,8 @@ public class ResumeController {
     @GetMapping(value = "/{id}/preview", produces = MediaType.TEXT_PLAIN_VALUE)
     public String preview(@PathVariable Long id, Authentication authentication) {
         ResumeVersion resume = findOwned(id, authentication);
+        log.info("resume.preview.started userId={} resumeVersionId={} format={}", resume.getUserId(), id,
+            resume.getContentType().equals(MediaType.APPLICATION_PDF_VALUE) ? "PDF" : "DOCX");
         if (resume.getContentType().equals(MediaType.APPLICATION_PDF_VALUE)) return "";
         try (ZipInputStream zip = new ZipInputStream(Files.newInputStream(resolveStoragePath(resume)))) {
             java.util.zip.ZipEntry entry;
@@ -112,7 +123,9 @@ public class ResumeController {
                 NodeList texts = factory.newDocumentBuilder().parse(new ByteArrayInputStream(zip.readAllBytes())).getElementsByTagName("w:t");
                 StringBuilder output = new StringBuilder();
                 for (int i = 0; i < texts.getLength(); i++) { if (i > 0) output.append(' '); output.append(texts.item(i).getTextContent()); }
-                return output.toString();
+                String previewText = output.toString();
+                log.info("resume.preview.completed userId={} resumeVersionId={} extractedCharacters={}", resume.getUserId(), id, previewText.length());
+                return previewText;
             }
             throw badRequest("DOCX document content could not be read");
         } catch (IOException | org.xml.sax.SAXException | javax.xml.parsers.ParserConfigurationException e) {
