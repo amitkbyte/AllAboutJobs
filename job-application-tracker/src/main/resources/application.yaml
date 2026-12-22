@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: clean-feed
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/pathway?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:password}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+app:
+  jwt:
+    secret: ${JWT_SECRET:8tznFL4CCfb9AVd0yUUidRej2IEaFQeLaGjtjTrV9Ag}
+    expiration-seconds: 900
+  resume:
+    storage-dir: ${RESUME_STORAGE_DIR:./src/main/resources/resumes}
