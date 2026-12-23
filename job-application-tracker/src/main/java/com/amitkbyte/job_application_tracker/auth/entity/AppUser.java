@@ -31,6 +31,9 @@ public class AppUser {
     @Column(length = 500)
     private String preferredRoles;
 
+    @Column(length = 1200)
+    private String preferredCompanies;
+
     @Column(length = 80)
     private String workPreference;
 
@@ -56,15 +59,17 @@ public class AppUser {
     public Instant getCreatedAt() { return createdAt; }
     public String getLocation() { return location; }
     public String getPreferredRoles() { return preferredRoles; }
+    public String getPreferredCompanies() { return preferredCompanies; }
     public String getWorkPreference() { return workPreference; }
     public String getExperienceLevel() { return experienceLevel; }
 
-    public void updateProfile(String fullName, String email, String location, String preferredRoles,
+    public void updateProfile(String fullName, String email, String location, String preferredRoles, String preferredCompanies,
                               String workPreference, String experienceLevel) {
         this.fullName = fullName;
         this.email = email;
         this.location = location;
         this.preferredRoles = preferredRoles;
+        this.preferredCompanies = preferredCompanies;
         this.workPreference = workPreference;
         this.experienceLevel = experienceLevel;
     }

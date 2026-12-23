@@ -26,15 +26,16 @@ public final class AuthDtos {
         @NotBlank @Email @Size(max = 254) String email,
         @Size(max = 180) String location,
         @Size(max = 500) String preferredRoles,
+        @Size(max = 1200) String preferredCompanies,
         @Size(max = 80) String workPreference,
         @Size(max = 80) String experienceLevel
     ) {}
 
-    public record UserResponse(Long id, String fullName, String email, String location, String preferredRoles,
+    public record UserResponse(Long id, String fullName, String email, String location, String preferredRoles, String preferredCompanies,
                                String workPreference, String experienceLevel, Instant createdAt) {
         public static UserResponse from(AppUser user) {
             return new UserResponse(user.getId(), user.getFullName(), user.getEmail(), user.getLocation(),
-                user.getPreferredRoles(), user.getWorkPreference(), user.getExperienceLevel(), user.getCreatedAt());
+                user.getPreferredRoles(), user.getPreferredCompanies(), user.getWorkPreference(), user.getExperienceLevel(), user.getCreatedAt());
         }
     }
 

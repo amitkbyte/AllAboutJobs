@@ -34,7 +34,7 @@ public class AuthService {
         if (!email.equals(user.getEmail()) && users.existsByEmail(email)) {
             throw new EmailAlreadyRegisteredException();
         }
-        user.updateProfile(request.fullName().trim(), email, clean(request.location()), clean(request.preferredRoles()),
+        user.updateProfile(request.fullName().trim(), email, clean(request.location()), clean(request.preferredRoles()), clean(request.preferredCompanies()),
             clean(request.workPreference()), clean(request.experienceLevel()));
         return users.save(user);
     }

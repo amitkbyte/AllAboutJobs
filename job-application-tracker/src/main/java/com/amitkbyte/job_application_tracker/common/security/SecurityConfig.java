@@ -41,7 +41,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/auth/signup", "/api/auth/login", "/api/gmail/callback").permitAll()
-                .requestMatchers("/api/auth/**", "/api/applications/**", "/api/resumes/**", "/api/ats/**", "/api/gmail/**").authenticated()
+                .requestMatchers("/api/auth/**", "/api/applications/**", "/api/resumes/**", "/api/ats/**", "/api/gmail/**", "/api/discovery/**").authenticated()
                 .anyRequest().permitAll())
             .formLogin(form -> form.disable())
             .httpBasic(basic -> basic.disable())

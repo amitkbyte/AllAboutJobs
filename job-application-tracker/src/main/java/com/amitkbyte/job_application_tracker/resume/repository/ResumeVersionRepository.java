@@ -9,4 +9,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface ResumeVersionRepository extends JpaRepository<ResumeVersion, Long> {
     List<ResumeVersion> findAllByUserIdOrderByUploadedAtDesc(Long userId);
     Optional<ResumeVersion> findByIdAndUserId(Long id, Long userId);
+    Optional<ResumeVersion> findTopByUserIdOrderByUploadedAtDesc(Long userId);
 }

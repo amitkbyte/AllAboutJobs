@@ -7,6 +7,7 @@ const emptyProfile = {
   email: "",
   location: "",
   preferredRoles: "",
+  preferredCompanies: "",
   workPreference: "Remote or hybrid",
   experienceLevel: "Senior",
 };
@@ -31,6 +32,7 @@ export default function SettingsPage({ user, token, saveProfile, notify, signOut
       email: user?.email || "",
       location: user?.location || "",
       preferredRoles: user?.preferredRoles || "",
+      preferredCompanies: user?.preferredCompanies || "",
       workPreference: user?.workPreference || "Remote or hybrid",
       experienceLevel: user?.experienceLevel || "Senior",
     });
@@ -136,6 +138,11 @@ export default function SettingsPage({ user, token, saveProfile, notify, signOut
             <label>
               Roles you’re looking for
               <input value={profile.preferredRoles} onChange={setField("preferredRoles")} maxLength={500} placeholder="Product Designer, UX Designer" />
+            </label>
+            <label>
+              Company career boards to watch
+              <textarea value={profile.preferredCompanies} onChange={setField("preferredCompanies")} maxLength={1200} rows={3} placeholder="https://boards.greenhouse.io/acme, https://jobs.lever.co/example, https://careers.smartrecruiters.com/company, https://jobs.ashbyhq.com/company" />
+              <small>Paste public Greenhouse, Lever, SmartRecruiters, or Ashby board URLs, separated by commas.</small>
             </label>
             <label>
               Work preference

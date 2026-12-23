@@ -14,9 +14,18 @@ spring:
     multipart:
       max-file-size: 10MB
       max-request-size: 10MB
+logging:
+  pattern:
+    level: "%5p [requestId:%X{requestId:-}]"
 app:
   jwt:
     secret: ${JWT_SECRET:8tznFL4CCfb9AVd0yUUidRej2IEaFQeLaGjtjTrV9Ag}
     expiration-seconds: 900
   resume:
     storage-dir: ${RESUME_STORAGE_DIR:./src/main/resources/resumes}
+  gmail:
+    client-id: ${GMAIL_CLIENT_ID:}
+    client-secret: ${GMAIL_CLIENT_SECRET:}
+    redirect-uri: ${GMAIL_REDIRECT_URI:http://localhost:8080/api/gmail/callback}
+    frontend-url: ${GMAIL_FRONTEND_URL:http://localhost:5173}
+    encryption-key: ${GMAIL_TOKEN_ENCRYPTION_KEY:}

@@ -495,7 +495,7 @@ export default function App() {
             openApplication={openApplication}
           />
         ) : page === "Discover jobs" ? (
-          <Discover emailLeads={emailLeads} onAdd={addSuggestion} setModal={setModal} />
+          <Discover emailLeads={emailLeads} user={user} token={token} onAdd={addSuggestion} setModal={setModal} />
         ) : page === "Applications" ? (
           <Applications
             jobs={jobs}

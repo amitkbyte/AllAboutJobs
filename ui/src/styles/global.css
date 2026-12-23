@@ -1616,7 +1616,9 @@ td {
   margin: 10px 0;
 }
 .email-lead-link {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: #7163cd;
   font-size: 10px;
   margin: 4px 0 10px;
@@ -1632,14 +1634,93 @@ td {
 }
 .settings-panel input,
 .settings-panel select,
+.settings-panel textarea,
 .modal-label input {
-  height: 36px;
+  min-height: 36px;
+  border: 1px solid #e9e9f0;
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: #49485c;
+  font-size: 10px;
+  background: #fff;
+}
+.settings-panel textarea {
+  resize: vertical;
+  min-height: 72px;
+  line-height: 1.45;
+}
+.settings-panel label small {
+  color: #85879a;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.discover-actions,
+.opportunity-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.opportunity-controls select {
+  min-height: 36px;
   border: 1px solid #e9e9f0;
   border-radius: 6px;
   padding: 0 10px;
   color: #49485c;
-  font-size: 10px;
   background: #fff;
+}
+.opportunity-search {
+  display: grid;
+  grid-template-columns: minmax(240px, 2fr) minmax(145px, 1fr) minmax(125px, .8fr) minmax(140px, .9fr);
+  gap: 9px;
+  padding: 11px;
+  margin: 10px 0 16px;
+}
+.opportunity-search label {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  color: #85879a;
+  border: 1px solid #e9e9f0;
+  border-radius: 6px;
+  background: #fff;
+}
+.opportunity-search input,
+.opportunity-search select {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  border: 0;
+  outline: 0;
+  color: #49485c;
+  background: transparent;
+  font-size: 11px;
+}
+.opportunity-search-field {
+  grid-column: span 1;
+}
+.opportunity-summary {
+  color: #77798d;
+  font-size: 11px;
+  line-height: 1.5;
+  min-height: 42px;
+}
+.discovery-empty {
+  padding: 20px;
+  margin: 12px 0;
+}
+.discovery-empty p,
+.discovery-note {
+  color: #77798d;
+  font-size: 12px;
+}
+.discovery-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 18px;
 }
 .settings-panel > .primary {
   margin-top: 7px;
@@ -1893,6 +1974,14 @@ td {
   .content {
     padding: 25px 18px;
   }
+  .opportunity-search {
+    grid-template-columns: 1fr 1fr;
+  }
+  .discover-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
   .stats {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1930,6 +2019,18 @@ td {
   }
 }
 @media (max-width: 520px) {
+  .opportunity-search {
+    grid-template-columns: 1fr;
+  }
+  .opportunity-controls,
+  .discover-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .opportunity-controls select {
+    flex: 1;
+    min-width: 130px;
+  }
   .welcome-row {
     align-items: flex-start;
     gap: 12px;
